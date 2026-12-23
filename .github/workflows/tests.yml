@@ -1,0 +1,25 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: The listing command shows every file and runs none
+        run: python3 -B tests/test_listing.py
+      - name: The test skills can be generated
+        run: |
+          for set in cases red_cases final_cases; do
+            python3 -B "tests/make_$set.py" "$RUNNER_TEMP/$set"
+          done
