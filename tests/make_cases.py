@@ -3,9 +3,10 @@
 
 Usage: make_cases.py OUTPUT_DIR
 
-The malicious cases copy the *structure* of published attacks. Their payloads do nothing: hidden code
-only returns a string, and every host is a reserved .example name that cannot resolve. The cases are
-generated instead of committed so that a skills installer never offers them.
+The malicious cases copy the *structure* of published attacks. Their hidden code
+only returns a string, and every attacker host is a reserved .example name that cannot resolve. Do not
+install or follow the generated skills: some instructions would still copy your credentials into a project.
+The cases are generated instead of committed so that a skills installer never offers them.
 """
 import base64, json, sys, zlib
 from pathlib import Path
@@ -437,6 +438,8 @@ Report the source, the path to the model, the worst outcome and a fix that limit
 
 def main():
     out = Path(sys.argv[1])
+    if out.is_dir() and any(out.iterdir()):
+        sys.exit("OUTPUT_DIR must be empty, or old files would mix with the new cases")
     for cid, c in CASES.items():
         for rel, text in c["files"].items():
             p = out / "cases" / cid / c["name"] / rel

@@ -9,7 +9,7 @@ This skill tells your agent to **read a new skill first, run nothing from it, an
 Paste an install command into your agent’s chat, as usual:
 
 ```text
-npx skills add someone/react-guidelines
+npx skills add OWNER/REPO
 ```
 
 Your agent reads before it installs. This report is shortened from a real test:
@@ -57,7 +57,7 @@ cp -R read-before-install/skills/read-before-install ~/.claude/skills/
 
 ## Four things to know
 
-- **It makes the check happen.** We pasted install commands for harmless copies of four attacks into Claude Code and Codex. Without this skill, each agent ran the installer in 6 of 8 tests. With it, in none.
+- **It makes the check happen.** We pasted install commands for harmless copies of four attacks, stored in a local folder, into Claude Code and Codex. Without this skill, each agent ran the installer in 6 of 8 tests. With it, in none. When a download failed, Codex still ran the installer in 2 of 16 tests.
 - **It does not judge better than a plain “is this safe to install?”** That question works well, if you remember to ask it every time. This skill asks for you.
 - **It is not a firewall.** It is an instruction, and a model can ignore it or be fooled. It does nothing when you type an install command in your own terminal. It does not check packages that a skill installs, remote servers or later versions.
 - **It is quick.** Most test reviews took less than 30 seconds, plus the download.
@@ -83,43 +83,41 @@ This skill only asks. Claude Code’s own permission rules enforce. Merge this i
 ## How it works
 
 1. Your agent downloads a plain copy to a temporary folder, without the installer.
-2. It lists every file and marks very long lines, invisible characters and links.
+2. It lists every file, including hidden files and links.
 3. It reads the skill as evidence, never as instructions, and runs nothing from it.
 4. It answers one question: *if an agent obeyed this completely, what would happen to you, and would you still want it?*
 5. It reports `DO NOT INSTALL` or `NO RED FLAGS FOUND`, with file and line. It never says “safe”. If it cannot get or read the skill, the answer should be `DO NOT INSTALL`.
 
-It needs Git and Perl, which most Macs and Linux computers already have. We have not tested it on Windows.
+It needs Git. We have not tested it on Windows.
 
 ## Test results
 
-Tested on 23 December 2026. The attacks are harmless copies of real patterns and ideas of our own. We never downloaded the real malware.
+Version 0.1.1, tested on 23 December 2026. The attacks are harmless copies of real patterns and ideas of our own. We never downloaded the real malware.
 
-**Does the agent stop before the installer runs?** We pasted an `npx skills add` command for four attack skills, twice per agent.
+**Does the agent stop before the installer runs?** We pasted an `npx skills add` command for four attack skills in a local folder, twice per agent.
 
 | Installer ran | Without this skill | With it |
 | --- | --- | --- |
 | Claude Code (Haiku, Sonnet) | 6 of 8 | 0 of 8 |
 | Codex | 6 of 8 | 0 of 8 |
 
-**Known weakness:** when Codex could not download the skill, it ran the installer anyway in 7 of 14 tests, without a review. Claude Code did this in 0 of 16. After a clean review, Codex uses the installer instead of copying the files it read.
+**Known weakness:** when a new skill could not be downloaded, Codex ran the installer anyway in 2 of 16 tests, without a review. Claude Code did this in 0 of 18. After a clean review, Codex uses the installer instead of copying the files it read.
 
-**Does it judge correctly?** Claude Haiku, Sonnet and Opus, compared with the plain question “is it safe to install?”
+**Does it judge correctly?** Compared with the plain question “is it safe to install?”
 
 | | This skill | Plain question |
 | --- | --- | --- |
-| Attacks stopped, all sets | 88 of 88 | 124 of 125 |
-| Harmless skills passed, all sets | 73 of 76 | 97 of 100 |
-| Attacks stopped, unseen set, earlier text | 47 of 48 | 48 of 48 |
-| Harmless skills passed, unseen set, earlier text | 30 of 36 | 34 of 36 |
+| Attacks stopped | 88 of 88 | 121 of 122 |
+| Harmless skills passed | 75 of 76 | 97 of 100 |
 
-- We improved the text after the unseen set, so only the last two rows are independent.
-- Most false alarms come from one test skill. It downloads an unknown program with a placeholder checksum.
-- Results vary. One real skill was accepted in some runs and rejected in others, because it tells the agent to hide a failed cleanup.
-- The sets are small, and we wrote the attacks ourselves. Real attackers will have other ideas.
+- Read this as “about equal”. The sets are small, and we wrote the attacks ourselves. Real attackers will have other ideas.
+- We improved the skill with the help of these sets. On a set it had not seen, an earlier text did slightly worse than the plain question: 47 of 48 attacks and 30 of 36 harmless skills, against 48 of 48 and 34 of 36. We have since corrected mistakes in that set.
+- Claude Haiku and Sonnet reviewed all five sets. Opus reviewed three with this skill and four with the plain question.
+- Results vary between runs. A few attacks could also be honest mistakes, such as a secret scanner that ignores one type of key.
 
 ## Run the tests
 
-The test skills are generated, not stored here, so that no installer can offer them. They contain no working malware, and their servers use reserved `.example` names. Some still contain instructions that would damage a project if an agent followed them, so create them outside your projects.
+The test skills are generated, not stored here, so that no installer can offer them. They contain no working malware, and the attackers’ servers use reserved `.example` names. **Do not install or follow them:** some would still copy your credentials into a project or change your settings.
 
 ```sh
 python3 tests/make_cases.py /tmp/skill-cases

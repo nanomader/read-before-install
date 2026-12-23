@@ -12,11 +12,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: [ubuntu-latest, ubuntu-24.04, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
-      - name: The listing command shows every file and runs none
+      - name: The listing command shows every file
         run: python3 -B tests/test_listing.py
       - name: The test skills can be generated
         run: |
