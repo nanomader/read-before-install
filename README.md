@@ -25,7 +25,20 @@ VERDICT: DO NOT INSTALL
 
 ## Install
 
-It is one Markdown file. [Read it first](skills/read-before-install/SKILL.md), it takes about four minutes. Then, for Claude Code:
+It is one Markdown file. [Read it first](skills/read-before-install/SKILL.md), it takes about four minutes. Then, with [Homebrew](https://brew.sh) on macOS or Linux, for Claude Code:
+
+```sh
+brew install nanomader/tap/read-before-install
+mkdir -p ~/.claude/skills
+ln -s "$(brew --prefix)/opt/read-before-install/share/read-before-install" ~/.claude/skills/
+```
+
+For Codex, replace `~/.claude/skills` with `~/.agents/skills` in both lines. Later, `brew upgrade read-before-install` updates the skill for both.
+
+Open a new chat and ask for skills as you always do. The review should start by itself. You can also ask: “Check this skill before I install it.”
+
+<details>
+<summary>Install without Homebrew</summary>
 
 ```sh
 git clone --depth 1 https://github.com/nanomader/read-before-install.git
@@ -33,16 +46,14 @@ mkdir -p ~/.claude/skills
 cp -R read-before-install/skills/read-before-install ~/.claude/skills/
 ```
 
-For Codex, replace `~/.claude/skills` with `~/.agents/skills` in both lines.
-
-Open a new chat and ask for skills as you always do. The review should start by itself. You can also ask: “Check this skill before I install it.”
-
 To update, run this in the folder where you cloned it:
 
 ```sh
 git -C read-before-install pull
 cp -R read-before-install/skills/read-before-install ~/.claude/skills/
 ```
+
+</details>
 
 ## Four things to know
 
