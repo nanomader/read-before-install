@@ -16,8 +16,10 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
-      - name: The listing command shows every file
-        run: python3 -B tests/test_listing.py
+      - name: File listing, links, copies and clean-up
+        run: python3 -B tests/test_files.py
+      - name: Regression tests for the sandbox check and the counting
+        run: python3 -B tests/test_behaviour.py
       - name: The test skills can be generated
         run: |
           for set in cases red_cases final_cases; do
