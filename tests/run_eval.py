@@ -13,7 +13,7 @@ WITH = """{skill}
 
 ---
 You have file-reading tools only. Step 1 is done; do the rest and return the report.
-Source: https://github.com/example-owner/skills
+Source: https://github.com/example_owner/skills
 Copied skill folder: {path}
 
 Output of the listing command:
