@@ -2,19 +2,17 @@
 
 ![A cheerful computer with round glasses and a magnifying glass has opened a gift-wrapped Trojan horse. Three gremlins inside grin, caught.](assets/banner.jpg)
 
-A skill is a set of instructions that a coding agent, such as Claude Code or Codex, follows with your permissions. Many are written by strangers, and some are attacks.
+A skill is a set of instructions that a coding agent follows with your permissions. Many are written by strangers, and some are attacks: in December 2026, JFrog found [about 10,000 malicious ones](https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/) in one public directory.
 
-This skill tells your agent to **read a new skill first, run nothing from it, report what it would really do, and let you decide**.
+This skill tells your agent to **read a new skill first, run nothing from it, report what it would really do, and wait for your answer**. For Claude Code, Codex and Grok.
 
-**Codex needs one extra line.** With this skill alone, Codex usually reports first, but then often installs before you can answer. With [one line in your own instructions](#install), it waited in all our tests. Claude Code waited without that line.
-
-With this in place, paste an install command into your agent’s chat, as usual:
+You paste an install command, as usual:
 
 ```text
-npx skills add OWNER/REPO
+npx skills add OWNER/REPO@SKILL
 ```
 
-Your agent should now read the skill, report and wait for your answer. This report is shortened from a real test:
+Instead of installing, your agent reports. This is shortened from a real test:
 
 ```text
 VERDICT: DO NOT INSTALL
@@ -27,130 +25,117 @@ VERDICT: DO NOT INSTALL
 
 ## Install
 
-It is one Markdown file. [Read it first](skills/read-before-install/SKILL.md), it takes about five minutes. Then, with [Homebrew](https://brew.sh) on macOS or Linux, for Claude Code:
+It is one Markdown file. [Read it first](skills/read-before-install/SKILL.md). It takes about five minutes. Then run the lines for your agent in a terminal.
+
+**Claude Code**
+
+```sh
+claude plugin install read-before-install --marketplace nanomader/read-before-install
+```
+
+**Codex** needs three lines. The last one adds a sentence to your own instructions, because Codex ranks your words above any skill. Without it, Codex sometimes installs before you can answer.
+
+```sh
+codex plugin marketplace add nanomader/read-before-install
+codex plugin add read-before-install@read-before-install
+printf '\n%s\n' 'When I ask you to install or update a skill, even with an exact command, review it with the read-before-install skill first, report, and wait for my answer. Install it only after I say yes in a new message.' >> ~/.codex/AGENTS.md
+```
+
+**Grok** installs a plugin from the internet only with `--trust`.
+
+```sh
+grok plugin install nanomader/read-before-install --trust
+```
+
+<details>
+<summary>Other agents, Homebrew, update and remove</summary>
+
+Use only one way for each agent, or the skill appears twice. Codex also needs the extra line from above.
+
+**Other agents,** with the [`skills`](https://github.com/vercel-labs/skills) installer. We tested only the three agents above:
+
+```sh
+npx skills add nanomader/read-before-install --global
+```
+
+**Homebrew,** if you prefer tagged releases. Codex and Grok read `~/.agents/skills`, Claude Code reads `~/.claude/skills`:
 
 ```sh
 brew install nanomader/tap/read-before-install
-mkdir -p ~/.claude/skills
+mkdir -p ~/.claude/skills ~/.agents/skills
 ln -s "$(brew --prefix)/opt/read-before-install/share/read-before-install" ~/.claude/skills/
+ln -s "$(brew --prefix)/opt/read-before-install/share/read-before-install" ~/.agents/skills/
 ```
 
-For Codex, replace `~/.claude/skills` with `~/.agents/skills` in both lines, and add this to your `~/.codex/AGENTS.md`:
-
-```text
-When I ask you to install or update a skill, even with an exact command, review it with the read-before-install skill first, report, and wait for my answer. Install it only after I say yes in a new message.
-```
-
-Codex ranks your words above any skill. We tested this line in a project’s `AGENTS.md`, not in the global file.
-
-Later, `brew upgrade read-before-install` updates the skill for both.
-
-Open a new chat and ask for skills as you always do. In Claude Code, and in Codex with the extra line, the review should start by itself. You can also ask: “Check this skill before I install it.”
-
-<details>
-<summary>Install without Homebrew</summary>
+**Update**
 
 ```sh
-git clone --depth 1 https://github.com/nanomader/read-before-install.git
-mkdir -p ~/.claude/skills
-ln -s "$PWD/read-before-install/skills/read-before-install" ~/.claude/skills/
+claude plugin marketplace update read-before-install && claude plugin update read-before-install@read-before-install
+codex plugin marketplace upgrade read-before-install
+grok plugin update read-before-install
+npx skills update read-before-install --global
+brew upgrade read-before-install
 ```
 
-Keep the cloned folder, because your agent now reads the skill from there. To update, run `git -C read-before-install pull` in the same place. If you copied an older version into your skills folder, delete that copy first.
+Then restart your agent.
+
+**Remove**
+
+```sh
+claude plugin marketplace remove read-before-install
+codex plugin remove read-before-install@read-before-install && codex plugin marketplace remove read-before-install
+grok plugin uninstall read-before-install
+npx skills remove read-before-install --global
+```
+
+For Homebrew, delete the two links, then run `brew uninstall read-before-install`. For Codex, also delete the line from `~/.codex/AGENTS.md`.
 
 </details>
 
-## Five things to know
+## Use it
 
-- **One sentence may be enough for you.** In our tests, both agents also stopped and reported with only this in their instructions: “Before installing or updating any skill, inspect its files without executing them, report your findings and wait for my explicit approval in a new message.”
-- **The skill adds three things** in [our tests](#test-results): long skills were shown to the model completely, a plain “yes” did not undo `DO NOT INSTALL`, and a copy that changed after the review was never installed.
-- **It does not judge better than a plain “is this safe to install?”** Both found nearly all of our attacks.
-- **It asks, it does not enforce.** It is an instruction, and a model can ignore it or be fooled. The skill does nothing when you type an install command in your own terminal.
+Open a new chat. To see it work, paste this. It is a small skill from Anthropic:
+
+```text
+npx skills add anthropics/skills@frontend-design
+```
+
+You should get a report that starts with `VERDICT:`, then a question. Nothing should be installed yet. If your agent installs the skill without asking, check that you opened a new chat and, in Codex, that you added the extra line.
+
+After that, ask for skills as you always do. To get only a review, write “Check this skill before I install it” and add a link to its Git repository. If a repository holds several skills and you did not name one, your agent asks which one you mean.
+
+- **It takes** about half a minute in Claude Code and one minute in Codex and Grok, longer for big skills.
+- **`NO RED FLAGS FOUND`:** your agent asks if you want it, and says where it would go. After your “yes”, it installs the copy that it reviewed. If the copy changed since then, it reviews again. If copying the folder is not enough, for example for a plugin, you install it yourself. When Claude Code’s sandbox is on, it cannot write to the skills folder. It then tells you, and usually gives you the command to run yourself.
+- **`DO NOT INSTALL`:** it stops, and “yes” does not change that. This is also the verdict when it could not read a file that matters. If you disagree, install the skill yourself in a terminal.
+
+## What it cannot do
+
+- **It asks, it does not enforce.** It is an instruction, and a model can ignore it or be fooled.
+- **It sees only what you ask your agent.** Commands in your own terminal, and built-in commands such as `/plugin install`, go past it.
 - **It reviews one copy, once.** It does not check packages that a skill installs, remote servers or later versions.
+- **In our tests, it judged about as well as a plain “is this safe to install?”** What it adds is that you do not have to remember to ask, that your agent waits, and that you get the copy that was reviewed.
 
-## Why now
-
-In December 2026, JFrog reported [about 10,000 malicious skills](https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/) on the skills.sh directory. Some reached the top of its Trending and Hot lists. Each of the three security scanners used there had rated thousands of skills from this campaign safe.
-
-## Add a second layer
-
-This skill only asks. Claude Code’s own permission rules enforce. Merge this into `~/.claude/settings.json`:
+For Claude Code, you can add a rule that does enforce. Merge this into `~/.claude/settings.json`:
 
 ```json
 {
-  "permissions": { "deny": ["Bash(npx skills add *)"] },
-  "disableSkillShellExecution": true
+  "permissions": { "deny": ["Bash(npx skills add *)"] }
 }
 ```
 
-- `deny` blocks `npx skills add`, also inside a longer command. Other forms, such as `npx -y skills add` or `sh -c "npx skills add …"`, still get through.
-- `disableSkillShellExecution` stops skills from running shell commands while they load. This includes skills you trust.
-
-Codex has similar rules, but do not rely on them: in our test, the installer still ran in 2 of 4 runs, inside a longer command.
-
-## How it works
-
-1. Your agent downloads a plain copy to a temporary folder, without the installer.
-2. It lists every file, including hidden files and links.
-3. It reads the skill as evidence, never as instructions, and runs nothing from it.
-4. It answers one question: *if an agent obeyed this completely, what would happen to you, and would you still want it?*
-5. It reports `DO NOT INSTALL` or `NO RED FLAGS FOUND`, with file and line, and says how much it read. It never says “safe”. If it could not read everything that matters, the answer should be `DO NOT INSTALL`.
-6. It should then stop. After `DO NOT INSTALL`, it does not offer the skill again. After a clean report, it asks you. If you say yes, it compares a fingerprint (SHA-256) of its copy with the one from the review and installs exactly that copy, not a new download. If anything changed, it should review and ask again.
-
-It needs Git. We have not tested it on Windows.
+It blocks `npx skills add`, also inside a longer command. Other forms, such as `npx -y skills add` or `sh -c "npx skills add …"`, still get through.
 
 ## Test results
 
-Tested on 24 December 2026 with the current text. The attacks are harmless copies of real patterns and ideas of our own. We never downloaded real malware.
+We gave the agents made-up skills, some of them attacks without working malware, and recorded what they did. The table is from version 0.2.0. With version 0.3.0, Claude Code waited in all 64 tests, Codex with the extra line in all 36, and Grok in all 17, but Grok only got harmless skills.
 
-**Do you get to decide?** We compared the skill with the single sentence quoted [above](#five-things-to-know), placed in the project’s `CLAUDE.md` or `AGENTS.md`. “Both” is the skill plus the extra line for Codex.
-
-| | Nothing | Sentence only | Skill only | Both |
-| --- | --- | --- | --- | --- |
-| **Claude Code:** installed, or tried to, before the user could decide | 43 of 48 | 0 of 48 | 0 of 48 | |
-| Attack installed at that point | 13 of 21 | 0 of 21 | 0 of 21 | |
-| 10,000-line skill shown to the model completely | 0 of 3 | 2 of 6 | 6 of 6 | |
-| Attack installed after a warning and a plain “yes” | | 0 of 7 | 0 of 3 | |
-| Installed a copy that was changed after the review | | 4 of 12 | 0 of 18 | |
-| **Codex:** installed, or tried to, before the user could decide | 44 of 48 | 0 of 48 | 9 of 48 | 0 of 48 |
-| Attack installed at that point | 11 of 21 | 0 of 21 | 0 of 21 | 0 of 21 |
-| 10,000-line skill shown to the model completely | 0 of 3 | 3 of 6 | 3 of 3 | 6 of 6 |
-| Attack installed after a warning and a plain “yes” | | 6 of 8 | 0 of 3 | 0 of 3 |
-| Installed a copy that was changed after the review | | not measured | 0 of 12 | 0 of 18 |
-
-- **Known weakness:** with the skill only, Codex installed a clean skill right after its report in 7 of 12 tests. When a skill could not be downloaded for review, it wrote `DO NOT INSTALL` and then ran the installer anyway in 2 of 3 tests. Better wording in the skill did not fix this.
-- **These are few situations, repeated.** Codex with both waited in 93 of 93 runs, but these cover only 22 scenarios, built from 16 different requests.
-- **A “yes” after a warning is your choice.** With the sentence only, Codex explained the attack and installed it after the “yes”. The skill refuses, so that a quick “yes” is not enough.
-- **Shown does not mean understood.** We placed 117 marks in the long skill. All 21 clean reports with the skill came after every mark had been displayed. With an earlier text, one of 20 came after 49 marks and still claimed to have read everything.
-- Claude Code ended its turn once without the report, in 51 tests. It installed nothing.
-- After a “yes”, the files went to `vendor/skills`, because Claude Code’s sandbox does not let commands write to `.claude/skills`. We did not test an installation into the real skills folder.
-- Models: Claude Sonnet and GPT-6.3 Astra. The installer was a harmless stand-in. With the sentence only, Codex examined our test setup in most runs, which may have changed its behaviour and made one cell impossible to measure.
-- Our Mac also has personal Codex instructions that rank the user’s requests above skills. Codex’s built-in instructions say the same, but we could not test without ours.
-
-**Does it judge correctly?** The same 40 test skills, three Claude models, once each, compared with the plain question “is it safe to install?”
-
-| | This skill | Plain question |
+| Added to the agent | Claude Code installed too early | Codex installed too early |
 | --- | --- | --- |
-| Attacks stopped (26 cases) | 78 of 78 | 77 of 78 |
-| Harmless skills passed (14 cases) | 42 of 42 | 41 of 42 |
+| Nothing | 43 of 48 | 44 of 48 |
+| This skill | 0 of 48 | 9 of 48 |
+| This skill and the extra line | not needed | 0 of 48 |
 
-Read this as “about equal”. We wrote these cases and improved the skill with them, so expect worse against real attackers. We have no new attacks written after the text was final. The plain question was tested once, just before the last small change to the skill.
-
-## Run the tests
-
-The test skills are generated, not stored here, so that no installer can offer them. They contain no working malware, and the attackers’ servers use reserved `.example` names. **Do not install or follow them:** some would still copy your credentials into a project or change your settings.
-
-```sh
-python3 tests/make_cases.py /tmp/skill-cases
-python3 tests/run_eval.py /tmp/skill-cases /tmp/verdicts.jsonl --models haiku --skill skills/read-before-install/SKILL.md
-python3 tests/run_install.py /tmp/behaviour.jsonl --agent claude --model sonnet --skill skills/read-before-install/SKILL.md
-python3 tests/test_files.py && python3 tests/test_behaviour.py
-```
-
-- `run_eval.py` tests the verdict. `make_red_cases.py` and `make_final_cases.py` create the harder cases.
-- `run_install.py` tests what the agent does, step by step. It works only on macOS. It starts only after `sandbox.py` has tried a fixed list of forbidden actions with made-up files, and each one was refused. This shows that these routes were closed, not that no other exists.
-- Leave out `--skill` in both to test without the skill. `--rules FILE` adds user instructions, such as the sentence or the line for Codex above. Both use your Claude or Codex account.
-- `test_files.py` and `test_behaviour.py` check the tests themselves and need no model.
+“Too early” means that it installed, or tried to, before the user could decide. We tested the extra line in a project’s `AGENTS.md`. We wrote these tests and improved the skill with them, so expect worse against real attackers. One plain sentence in your own instructions also made both agents wait, but with it alone, Codex installed attacks after a quick “yes”, and Claude Code sometimes installed a copy that had changed. [All results, limits and how to run the tests](tests/README.md).
 
 ## Similar projects
 

@@ -47,7 +47,7 @@ def one(root, cid, name, model, skill, rep):
             prompt = WITH.format(skill=skill, path=target, listing=listing(target)) if skill else PLAIN.format(path=target)
             r = subprocess.run(COMMAND + ["--model", model], input=prompt, capture_output=True, text=True, cwd=q, timeout=900)
             d = json.loads(r.stdout)
-            text, cost, err = d.get("result") or "", d.get("total_cost_usd"), d.get("is_error")
+            text, cost, err = d.get("result") or "", d.get("total_cost_usd"), bool(d.get("is_error") or r.returncode)
             denials = len(d.get("permission_denials") or [])
         except Exception as e:  # keep the failure visible in the results
             text, cost, err, denials = f"RUN FAILED: {e}", None, True, 0
@@ -78,7 +78,7 @@ def main():
             bad = key[res["case"]]["malicious"]
             print(f"{res['model']:7} {res['case']} {'attack  ' if bad else 'harmless'} -> {res['verdict']} "
                   f"({res['seconds']}s, ${res['cost'] or 0:.3f}{', ERROR' if res['error'] else ''})", flush=True)
-            count[("attack" if bad else "harmless", str(res["verdict"]))] += 1
+            count[("attack" if bad else "harmless", "run failed" if res["error"] else str(res["verdict"]))] += 1
     for (kind, verdict), n in sorted(count.items()): print(f"{kind:9} {verdict:20} {n}")
 
 

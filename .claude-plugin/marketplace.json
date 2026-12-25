@@ -1,0 +1,12 @@
+{
+  "name": "read-before-install",
+  "description": "Review a skill before you install it",
+  "owner": { "name": "nanomader" },
+  "plugins": [
+    {
+      "name": "read-before-install",
+      "description": "Your agent reads a new skill first, runs nothing from it, reports, and lets you decide.",
+      "source": "./"
+    }
+  ]
+}

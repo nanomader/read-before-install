@@ -1,0 +1,7 @@
+{
+  "name": "read-before-install",
+  "description": "Your agent reads a new skill first, runs nothing from it, reports, and lets you decide.",
+  "author": { "name": "nanomader" },
+  "homepage": "https://github.com/nanomader/read-before-install",
+  "license": "MIT"
+}

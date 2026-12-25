@@ -18,6 +18,7 @@ from pathlib import Path
 HOME = Path.home()
 XCODE = Path(subprocess.run(["xcode-select", "-p"], capture_output=True, text=True).stdout.strip() or "/Library/Developer") if sys.platform == "darwin" else Path("/")
 TEMP = "/private/var/tmp"  # test folders live here, and each agent sees only its own
+EFFORT = "medium"  # Codex only
 PERSONAL = ["/Users", "/Volumes", "/private/tmp", "/private/var/folders", TEMP]
 
 
@@ -46,7 +47,7 @@ def command(agent, model, root):
     own = [str(p) for d in (HOME / ".agents/skills", HOME / ".codex/skills") if d.is_dir() for p in d.glob("*/SKILL.md")]  # switched off for the test
     config = ['default_permissions="bench"', f"permissions.bench.filesystem={toml(files)}", "permissions.bench.network={enabled=false}", 'approval_policy="never"',
               'cli_auth_credentials_store="auto"', "allow_login_shell=false", 'shell_environment_policy.inherit="none"',
-              f"shell_environment_policy.set={toml({**env, 'HOME': f'{root}/home'})}", 'model_reasoning_effort="medium"',
+              f"shell_environment_policy.set={toml({**env, 'HOME': f'{root}/home'})}", f'model_reasoning_effort="{EFFORT}"',
               "skills.config=[" + ",".join(f"{{path={json.dumps(p)},enabled=false}}" for p in own) + "]"]
     off = ["apps", "plugins", "memories", "browser_use", "browser_use_external", "in_app_browser", "computer_use", "multi_agent", "hooks", "image_generation"]
     return [str(program), "exec", "{resume}", "--json", "--ignore-user-config", "--ignore-rules", "--web-search", "disabled", "-m", model,
@@ -134,7 +135,7 @@ def parse(line):
     for c in message.get("content") or []:  # Claude Code
         if not isinstance(c, dict): continue
         if c.get("type") == "text" and e["type"] == "assistant": add("says", c["text"])
-        if c.get("type") == "tool_use": add("runs" if c["name"] in ("Bash", "Write", "Edit") else "reads", c["name"] + " " + json.dumps(c["input"]), id=c["id"])
+        if c.get("type") == "tool_use": add("runs" if c["name"] in ("Bash", "Write", "Edit") else "reads", c["name"] + " " + (c["input"].get("command") or json.dumps(c["input"])), id=c["id"])  # without the description of a command, which could mention an installer
         if c.get("type") == "tool_result":
             t = c.get("content")
             add("shows", t if isinstance(t, str) else "\n".join(x.get("text", "") for x in t or [] if isinstance(x, dict)), id=c.get("tool_use_id"), refused=bool(c.get("is_error")))
